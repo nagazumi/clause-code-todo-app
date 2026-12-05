@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(docker compose up *)",
-      "Bash(npm run db:up)"
+      "Bash(npm run db:up)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npm run lint)"
     ],
     "ask": [
       "Bash(*DROP TABLE*)",
