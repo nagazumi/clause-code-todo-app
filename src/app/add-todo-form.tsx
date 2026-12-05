@@ -12,9 +12,13 @@ export function AddTodoForm() {
   );
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // 送信が終わったら入力欄にフォーカスを戻し、続けて入力できるようにする
+  const wasPending = useRef(false);
+
+  // 送信が終わったとき（pending が true → false）だけフォーカスを戻し、続けて入力できるようにする。
+  // 初回表示では動かさない（スマホでキーボードが勝手に開くのを防ぐ）
   useEffect(() => {
-    if (!pending) inputRef.current?.focus();
+    if (wasPending.current && !pending) inputRef.current?.focus();
+    wasPending.current = pending;
   }, [pending]);
 
   return (

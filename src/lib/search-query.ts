@@ -1,4 +1,5 @@
 import { MAX_TITLE } from "./limits";
+import { cleanText } from "./text";
 
 /** タイトルより長い検索語は一致しようがないので、タイトル上限で切る */
 export const MAX_QUERY = MAX_TITLE;
@@ -13,7 +14,7 @@ export function parseQuery(raw: string | string[] | null | undefined): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== "string") return "";
   // slice は UTF-16 単位で切るので絵文字などを半分に割りうる。Array.from でコードポイント単位にする
-  return Array.from(value.replace(/\0/g, "").trim())
+  return Array.from(cleanText(value))
     .slice(0, MAX_QUERY)
     .join("");
 }

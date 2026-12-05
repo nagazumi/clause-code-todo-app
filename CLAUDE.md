@@ -39,4 +39,5 @@ npx tsc --noEmit     # 型チェック
 
 - `scripts/migrate.mjs` は自作の実行スクリプト。`db/migrations/*.sql` をファイル名順に 1 ファイル 1 トランザクションで適用し、適用済みのファイルを `schema_migrations` に記録する。
 - スキーマを変えるときは連番の新しいファイル（`002_*.sql`）を追加する。適用済みのファイルは編集しない（編集しても再実行されない）。
-- タイトルの制約（前後の空白を除いて 1〜200 文字）は、`001_create_todo.sql` の `CHECK` 制約と、アプリ側の `MAX_TITLE` / `maxLength` の両方で効いている。変えるときは両方を揃えること。
+- タイトルの制約（前後の空白を除いて 1〜200 文字）は、`001_create_todo.sql` の `CHECK` 制約と、アプリ側の `MAX_TITLE`（`src/lib/limits.ts`）/ `maxLength` の両方で効いている。変えるときは両方を揃えること。
+- 文字数は `CHECK` の `char_length` と同じくコードポイント単位で数える（サーバー側は `src/lib/text.ts` の `charLength`）。HTML の `maxLength` は UTF-16 単位なので絵文字では厳しめになるが、入力の目安として残している。正しい判定はサーバー側で行う。
