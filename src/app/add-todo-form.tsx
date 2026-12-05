@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { MAX_TITLE } from "@/lib/limits";
 import { addTodoAction, type AddTodoState } from "./actions";
+import { inputClass } from "./styles";
 
 export function AddTodoForm() {
   const [state, formAction, pending] = useActionState<AddTodoState, FormData>(
@@ -24,12 +26,12 @@ export function AddTodoForm() {
           defaultValue={state.title}
           type="text"
           required
-          maxLength={200}
+          maxLength={MAX_TITLE}
           placeholder="やることを入力…"
           autoComplete="off"
           aria-label="新しい Todo"
           aria-invalid={state.error ? true : undefined}
-          className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          className={inputClass}
         />
         <button
           type="submit"

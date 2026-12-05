@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { getQuery, type SearchParams } from "@/lib/search-query";
 import { listTodos, type Todo } from "@/lib/todos";
 import { deleteTodoAction, toggleTodoAction } from "./actions";
 
@@ -8,13 +9,18 @@ const dateFormat = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo",
 });
 
-export async function TodoList() {
+export async function TodoList({ searchParams }: { searchParams: SearchParams }) {
   // ビルド時のプリレンダーではここで止まり、DB クエリはリクエスト時にだけ実行される
   await connection();
-  const todos = await listTodos();
+  const q = await getQuery(searchParams);
+  const todos = await listTodos(q);
 
   if (todos.length === 0) {
-    return <p className="py-8 text-center text-zinc-500">Todo はまだありません</p>;
+    return (
+      <p className="py-8 text-center text-zinc-500">
+        {q ? `「${q}」に一致する Todo はありません` : "Todo はまだありません"}
+      </p>
+    );
   }
 
   const remaining = todos.filter((t) => !t.done).length;
@@ -22,7 +28,9 @@ export async function TodoList() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-zinc-500">
-        残り {remaining} 件 / 全 {todos.length} 件
+        {q
+          ? `「${q}」の検索結果 ${todos.length} 件（うち未完了 ${remaining} 件）`
+          : `残り ${remaining} 件 / 全 ${todos.length} 件`}
       </p>
       <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
         {todos.map((todo) => (

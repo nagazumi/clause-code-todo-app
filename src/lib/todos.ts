@@ -11,9 +11,22 @@ export type Todo = {
 
 const COLUMNS = "id, title, done, created";
 
-export async function listTodos(): Promise<Todo[]> {
+/** LIKE のワイルドカード（% _）とエスケープ文字（\）を文字どおりに扱わせる */
+function escapeLike(s: string): string {
+  return s.replace(/[\\%_]/g, "\\$&");
+}
+
+/**
+ * query を渡すとタイトルの部分一致（大文字小文字を区別しない）で絞り込む。
+ * Postgres の LIKE は既定で \ をエスケープ文字に使うので ESCAPE 句は書かない
+ * （テンプレート文字列内で `ESCAPE '\'` と書くと `ESCAPE ''` になり、エスケープが無効になる）。
+ */
+export async function listTodos(query?: string): Promise<Todo[]> {
+  const where = query ? "WHERE title ILIKE $1" : "";
+  const params = query ? [`%${escapeLike(query)}%`] : [];
   const { rows } = await pool.query<Todo>(
-    `SELECT ${COLUMNS} FROM todo ORDER BY created DESC, id DESC`,
+    `SELECT ${COLUMNS} FROM todo ${where} ORDER BY created DESC, id DESC`,
+    params,
   );
   return rows;
 }
