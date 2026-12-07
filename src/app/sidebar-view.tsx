@@ -4,6 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AddTaskButton } from "./add-task-dialog";
+import type { ProjectOption } from "./add-todo-form";
+import { CreateProjectButton } from "./create-project-dialog";
+
+export type SidebarProject = ProjectOption & { openCount: number };
 
 const itemBase =
   "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-200 dark:hover:bg-zinc-800";
@@ -44,10 +48,14 @@ function NavLink({
 
 /**
  * 左のサイドバー。md 以上では常に表示し、それより狭い画面では上部の ☰ ボタンで開くドロワーにする。
- * /（静的ルート）と /search だけを扱うので、usePathname() に Suspense は要らない。
+ * /projects/[id] は動的ルートなので usePathname() が止まりうる。呼び出し側（sidebar-loader）で
+ * Suspense に入れること。
  */
-export function Sidebar() {
+export function SidebarView({ projects }: { projects: SidebarProject[] }) {
   const pathname = usePathname();
+  // 追加モーダルの既定プロジェクト。/projects/ID のときだけそのプロジェクト、それ以外は Inbox
+  const matched = /^\/projects\/(\d+)$/.exec(pathname)?.[1];
+  const defaultProjectId = projects.some((p) => p.id === matched) ? matched! : "";
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -106,6 +114,8 @@ export function Sidebar() {
 
         <nav aria-label="メインメニュー" className="flex flex-col gap-1">
           <AddTaskButton
+            projects={projects}
+            defaultProjectId={defaultProjectId}
             onOpen={close}
             className={`${itemBase} font-medium text-blue-600 dark:text-blue-400`}
           >
@@ -124,6 +134,14 @@ export function Sidebar() {
             検索
           </NavLink>
 
+          <NavLink href="/inbox" current={pathname === "/inbox"} onNavigate={close}>
+            <svg {...icon}>
+              <path d="M4 13l2.5-7h11L20 13v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5z" />
+              <path d="M4 13h4.5l1 2h5l1-2H20" />
+            </svg>
+            Inbox
+          </NavLink>
+
           <NavLink href="/" current={pathname === "/"} onNavigate={close}>
             <svg {...icon}>
               <rect x="4" y="4" width="16" height="16" rx="3" />
@@ -131,6 +149,37 @@ export function Sidebar() {
             </svg>
             タスク
           </NavLink>
+        </nav>
+
+        <div className="mt-4 flex items-center justify-between px-3">
+          <h2 className="text-sm font-medium text-zinc-500">プロジェクト</h2>
+          <CreateProjectButton
+            onOpen={close}
+            className="rounded-lg p-1 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <svg {...icon}>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </CreateProjectButton>
+        </div>
+        <nav aria-label="プロジェクト" className="flex flex-col gap-1">
+          {projects.length === 0 ? (
+            <p className="px-3 py-1 text-sm text-zinc-500">プロジェクトはありません</p>
+          ) : (
+            projects.map((p) => (
+              <NavLink
+                key={p.id}
+                href={`/projects/${p.id}`}
+                current={pathname === `/projects/${p.id}`}
+                onNavigate={close}
+              >
+                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                {p.openCount > 0 && (
+                  <span className="text-xs text-zinc-500">{p.openCount}</span>
+                )}
+              </NavLink>
+            ))
+          )}
         </nav>
       </aside>
     </>

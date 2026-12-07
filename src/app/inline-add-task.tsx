@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { AddTodoForm } from "./add-todo-form";
 
-/** 一覧の末尾に置く「＋ タスクを追加」。押すとその場に入力欄が開く */
-export function InlineAddTask() {
+/**
+ * 一覧の末尾に置く「＋ タスクを追加」。押すとその場に入力欄が開く。
+ * プロジェクトは表示中の画面のもので固定する（選択欄は出さず、期日だけ入力できる）
+ */
+export function InlineAddTask({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);
 
   if (!open) {
@@ -23,5 +26,7 @@ export function InlineAddTask() {
   }
 
   // 追加しても開いたままにして、続けて入力できるようにする（閉じるのはキャンセルだけ）
-  return <AddTodoForm autoFocus onCancel={() => setOpen(false)} />;
+  return (
+    <AddTodoForm autoFocus defaultProjectId={projectId} onCancel={() => setOpen(false)} />
+  );
 }

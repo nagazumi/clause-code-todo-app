@@ -1,4 +1,5 @@
 import { deleteTodoAction, toggleTodoAction } from "./actions";
+import { todayJst } from "@/lib/due";
 import type { Todo } from "@/lib/todos";
 
 const dateFormat = new Intl.DateTimeFormat("ja-JP", {
@@ -7,8 +8,23 @@ const dateFormat = new Intl.DateTimeFormat("ja-JP", {
   timeZone: "Asia/Tokyo",
 });
 
+/** "2026-12-10" → "12月10日"（年は出さない） */
+function formatDue(due: string): string {
+  const [, m, d] = due.split("-");
+  return `${Number(m)}月${Number(d)}日`;
+}
+
 /** 一覧と検索結果で共通の 1 行。完了済み（検索結果にだけ出る）は打ち消し線で表示する */
-export function TodoItem({ todo }: { todo: Todo }) {
+export function TodoItem({
+  todo,
+  showProject = false,
+}: {
+  todo: Todo;
+  /** プロジェクト名（Inbox は「Inbox」）を出す。「タスク」画面と検索結果で使う */
+  showProject?: boolean;
+}) {
+  // 期限切れは「今日より前」。完了済みは赤くしない
+  const overdue = todo.due !== null && !todo.done && todo.due < todayJst();
   return (
     <li className="flex items-center gap-3 px-4 py-3">
       <form action={toggleTodoAction}>
@@ -34,9 +50,19 @@ export function TodoItem({ todo }: { todo: Todo }) {
         >
           {todo.title}
         </p>
-        <time dateTime={todo.created.toISOString()} className="text-xs text-zinc-500">
-          {dateFormat.format(todo.created)}
-        </time>
+        <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
+          {todo.due && (
+            <span
+              className={overdue ? "font-medium text-red-600 dark:text-red-400" : undefined}
+            >
+              <span className="sr-only">期日 </span>
+              <time dateTime={todo.due}>{formatDue(todo.due)}</time>
+              {overdue && <span className="sr-only">（期限切れ）</span>}
+            </span>
+          )}
+          {showProject && <span>{todo.projectName ?? "Inbox"}</span>}
+          <time dateTime={todo.created.toISOString()}>{dateFormat.format(todo.created)}</time>
+        </div>
       </div>
 
       <form action={deleteTodoAction}>

@@ -29,7 +29,7 @@ export async function SearchResults({ searchParams }: { searchParams: SearchPara
       </p>
       <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
         {todos.map((todo) => (
-          <TodoItem key={todo.id} todo={todo} />
+          <TodoItem key={todo.id} todo={todo} showProject />
         ))}
       </ul>
     </div>

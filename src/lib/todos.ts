@@ -7,19 +7,42 @@ export type Todo = {
   title: string;
   done: boolean;
   created: Date;
+  /** "YYYY-MM-DD"。pg は DATE を Date にしてしまうので、SQL 側で文字列にする */
+  due: string | null;
+  /** null = Inbox */
+  projectId: string | null;
+  /** project を LEFT JOIN して取得。Inbox は null */
+  projectName: string | null;
 };
 
-const COLUMNS = "id, title, done, created";
+export type TodoFilter = { kind: "all" } | { kind: "inbox" } | { kind: "project"; id: string };
+
+const COLUMNS = `t.id, t.title, t.done, t.created,
+  to_char(t.due, 'YYYY-MM-DD') AS due,
+  t.project_id AS "projectId",
+  p.name AS "projectName"`;
+
+const FROM = "todo t LEFT JOIN project p ON p.id = t.project_id";
 
 /** LIKE のワイルドカード（% _）とエスケープ文字（\）を文字どおりに扱わせる */
 function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, "\\$&");
 }
 
-/** 一覧用。完了済みは含めない（完了したタスクは検索からたどる） */
-export async function listOpenTodos(): Promise<Todo[]> {
+/** 一覧用。完了済みは含めない（完了したタスクは検索からたどる）。期日が近い順（期日なしは最後）→ 新しい順 */
+export async function listOpenTodos(filter: TodoFilter = { kind: "all" }): Promise<Todo[]> {
+  let where = "NOT t.done";
+  const params: string[] = [];
+  if (filter.kind === "inbox") {
+    where += " AND t.project_id IS NULL";
+  } else if (filter.kind === "project") {
+    where += " AND t.project_id = $1";
+    params.push(filter.id);
+  }
   const { rows } = await pool.query<Todo>(
-    `SELECT ${COLUMNS} FROM todo WHERE NOT done ORDER BY created DESC, id DESC`,
+    `SELECT ${COLUMNS} FROM ${FROM} WHERE ${where}
+     ORDER BY t.due NULLS LAST, t.created DESC, t.id DESC`,
+    params,
   );
   return rows;
 }
@@ -31,16 +54,24 @@ export async function listOpenTodos(): Promise<Todo[]> {
  */
 export async function searchTodos(query: string): Promise<Todo[]> {
   const { rows } = await pool.query<Todo>(
-    `SELECT ${COLUMNS} FROM todo WHERE title ILIKE $1 ORDER BY done, created DESC, id DESC`,
+    `SELECT ${COLUMNS} FROM ${FROM} WHERE t.title ILIKE $1 ORDER BY t.done, t.created DESC, t.id DESC`,
     [`%${escapeLike(query)}%`],
   );
   return rows;
 }
 
-export async function createTodo(title: string): Promise<Todo> {
+/** projectId が存在しない id だと FK 違反（23503）で throw する。呼び出し側で判別すること */
+export async function createTodo(input: {
+  title: string;
+  due: string | null;
+  projectId: string | null;
+}): Promise<Todo> {
   const { rows } = await pool.query<Todo>(
-    `INSERT INTO todo (title) VALUES ($1) RETURNING ${COLUMNS}`,
-    [title],
+    `WITH t AS (
+       INSERT INTO todo (title, due, project_id) VALUES ($1, $2, $3) RETURNING *
+     )
+     SELECT ${COLUMNS} FROM t LEFT JOIN project p ON p.id = t.project_id`,
+    [input.title, input.due, input.projectId],
   );
   return rows[0];
 }
@@ -48,7 +79,10 @@ export async function createTodo(title: string): Promise<Todo> {
 /** 読み取り→書き込みに分けず、SQL 1 文で反転させるので同時実行でも整合する */
 export async function toggleTodo(id: string): Promise<Todo | null> {
   const { rows } = await pool.query<Todo>(
-    `UPDATE todo SET done = NOT done WHERE id = $1 RETURNING ${COLUMNS}`,
+    `WITH t AS (
+       UPDATE todo SET done = NOT done WHERE id = $1 RETURNING *
+     )
+     SELECT ${COLUMNS} FROM t LEFT JOIN project p ON p.id = t.project_id`,
     [id],
   );
   return rows[0] ?? null;
