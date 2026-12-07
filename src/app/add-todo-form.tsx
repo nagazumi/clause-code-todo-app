@@ -5,7 +5,16 @@ import { MAX_TITLE } from "@/lib/limits";
 import { addTodoAction, type AddTodoState } from "./actions";
 import { inputClass } from "./styles";
 
-export function AddTodoForm() {
+type Props = {
+  /** 追加に成功したときに呼ぶ（モーダルはここで閉じる） */
+  onAdded?: () => void;
+  /** 渡すと「キャンセル」ボタンを出す */
+  onCancel?: () => void;
+  /** 表示した時点で入力欄にフォーカスする。常設の場所では指定しない */
+  autoFocus?: boolean;
+};
+
+export function AddTodoForm({ onAdded, onCancel, autoFocus }: Props) {
   const [state, formAction, pending] = useActionState<AddTodoState, FormData>(
     addTodoAction,
     {},
@@ -14,16 +23,20 @@ export function AddTodoForm() {
 
   const wasPending = useRef(false);
 
-  // 送信が終わったとき（pending が true → false）だけフォーカスを戻し、続けて入力できるようにする。
+  // 送信が終わったとき（pending が true → false）だけ動かす。
+  // 成功なら onAdded を呼び、フォーカスを入力欄に戻して続けて入力できるようにする。
   // 初回表示では動かさない（スマホでキーボードが勝手に開くのを防ぐ）
   useEffect(() => {
-    if (wasPending.current && !pending) inputRef.current?.focus();
+    if (wasPending.current && !pending) {
+      if (!state.error) onAdded?.();
+      inputRef.current?.focus();
+    }
     wasPending.current = pending;
-  }, [pending]);
+  }, [pending, state.error, onAdded]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-2">
-      <div className="flex gap-2">
+    <form action={formAction} className="flex flex-col gap-3">
+      <div className="flex">
         <input
           ref={inputRef}
           name="title"
@@ -33,10 +46,27 @@ export function AddTodoForm() {
           maxLength={MAX_TITLE}
           placeholder="やることを入力…"
           autoComplete="off"
+          autoFocus={autoFocus}
           aria-label="新しい Todo"
           aria-invalid={state.error ? true : undefined}
           className={inputClass}
         />
+      </div>
+      {state.error && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {state.error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg px-4 py-2 font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            キャンセル
+          </button>
+        )}
         <button
           type="submit"
           disabled={pending}
@@ -45,11 +75,6 @@ export function AddTodoForm() {
           {pending ? "追加中…" : "追加"}
         </button>
       </div>
-      {state.error && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {state.error}
-        </p>
-      )}
     </form>
   );
 }

@@ -1,10 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { MAX_TITLE } from "@/lib/limits";
-import { parseQuery } from "@/lib/search-query";
 import { charLength, cleanText } from "@/lib/text";
 import { createTodo, deleteTodo, toggleTodo } from "@/lib/todos";
 
@@ -42,23 +39,8 @@ export async function addTodoAction(
     console.error("createTodo failed", err);
     return { error: "保存に失敗しました。時間をおいて再度お試しください", title };
   }
-  // 検索中（?q= 付き）に追加すると、refresh() では絞り込みが残って新しい Todo が見えないことがある。
-  // その場合だけ "/" へ移動して検索を解除する。redirect は例外を投げるので try の外で呼ぶ。
-  // （"/" から "/" への redirect は useActionState の古い state が残るので、検索中以外は refresh() のまま）
-  if (await isSearching()) redirect("/");
   refresh();
   return {};
-}
-
-/** Server Action は呼び出し元ページの URL を直接受け取らないため、Referer の ?q= で判断する */
-async function isSearching(): Promise<boolean> {
-  const referer = (await headers()).get("referer");
-  if (!referer) return false;
-  try {
-    return parseQuery(new URL(referer).searchParams.get("q")) !== "";
-  } catch {
-    return false;
-  }
 }
 
 // 完了切替と削除は素の <form action> から呼ぶので、DB エラーは app/error.tsx が受け止める
