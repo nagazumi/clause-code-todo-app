@@ -12,5 +12,20 @@
       "Bash(*DELETE FROM*)",
       "Bash(*delete from*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-dangerous-commands.sh\"",
+            "timeout": 10,
+            "statusMessage": "危険なコマンドを検査中…"
+          }
+        ]
+      }
+    ]
   }
 }
