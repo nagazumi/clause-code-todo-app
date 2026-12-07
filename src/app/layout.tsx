@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Sidebar } from "./sidebar";
+import { Suspense } from "react";
+import { Sidebar, SidebarSkeleton } from "./sidebar-loader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,7 +26,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-zinc-50 md:flex-row dark:bg-black">
-        <Sidebar />
+        {/* Sidebar は usePathname を使うので、/projects/[id] のような動的ルートでは Suspense が必須。
+            fallback は pathname に依存しない静的な骨組みにする */}
+        <Suspense fallback={<SidebarSkeleton />}>
+          <Sidebar />
+        </Suspense>
         {children}
       </body>
     </html>

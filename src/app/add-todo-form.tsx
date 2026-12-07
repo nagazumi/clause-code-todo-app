@@ -5,7 +5,14 @@ import { MAX_TITLE } from "@/lib/limits";
 import { addTodoAction, type AddTodoState } from "./actions";
 import { inputClass } from "./styles";
 
+/** クライアントに渡す最小限のプロジェクト情報 */
+export type ProjectOption = { id: string; name: string };
+
 type Props = {
+  /** 渡すとプロジェクトの選択欄を出す。省略すると defaultProjectId で固定する（一覧末尾の追加） */
+  projects?: ProjectOption[];
+  /** 既定（固定）のプロジェクトの id。空文字は Inbox */
+  defaultProjectId: string;
   /** 追加に成功したときに呼ぶ（モーダルはここで閉じる） */
   onAdded?: () => void;
   /** 渡すと「キャンセル」ボタンを出す */
@@ -14,7 +21,7 @@ type Props = {
   autoFocus?: boolean;
 };
 
-export function AddTodoForm({ onAdded, onCancel, autoFocus }: Props) {
+export function AddTodoForm({ projects, defaultProjectId, onAdded, onCancel, autoFocus }: Props) {
   const [state, formAction, pending] = useActionState<AddTodoState, FormData>(
     addTodoAction,
     {},
@@ -51,6 +58,36 @@ export function AddTodoForm({ onAdded, onCancel, autoFocus }: Props) {
           aria-invalid={state.error ? true : undefined}
           className={inputClass}
         />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-600 dark:text-zinc-300">
+        <label className="flex items-center gap-2">
+          期日
+          <input
+            name="due"
+            type="date"
+            defaultValue={state.due}
+            className={`${inputClass} flex-none py-1`}
+          />
+        </label>
+        {projects ? (
+          <label className="flex min-w-0 items-center gap-2">
+            プロジェクト
+            <select
+              name="projectId"
+              defaultValue={state.projectId ?? defaultProjectId}
+              className={`${inputClass} min-w-0 flex-none py-1`}
+            >
+              <option value="">Inbox</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <input type="hidden" name="projectId" value={defaultProjectId} />
+        )}
       </div>
       {state.error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
