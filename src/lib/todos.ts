@@ -16,17 +16,23 @@ function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, "\\$&");
 }
 
+/** 一覧用。完了済みは含めない（完了したタスクは検索からたどる） */
+export async function listOpenTodos(): Promise<Todo[]> {
+  const { rows } = await pool.query<Todo>(
+    `SELECT ${COLUMNS} FROM todo WHERE NOT done ORDER BY created DESC, id DESC`,
+  );
+  return rows;
+}
+
 /**
- * query を渡すとタイトルの部分一致（大文字小文字を区別しない）で絞り込む。
+ * タイトルの部分一致（大文字小文字を区別しない）で、完了済みも含めて探す。未完了を先に並べる。
  * Postgres の LIKE は既定で \ をエスケープ文字に使うので ESCAPE 句は書かない
  * （テンプレート文字列内で `ESCAPE '\'` と書くと `ESCAPE ''` になり、エスケープが無効になる）。
  */
-export async function listTodos(query?: string): Promise<Todo[]> {
-  const where = query ? "WHERE title ILIKE $1" : "";
-  const params = query ? [`%${escapeLike(query)}%`] : [];
+export async function searchTodos(query: string): Promise<Todo[]> {
   const { rows } = await pool.query<Todo>(
-    `SELECT ${COLUMNS} FROM todo ${where} ORDER BY created DESC, id DESC`,
-    params,
+    `SELECT ${COLUMNS} FROM todo WHERE title ILIKE $1 ORDER BY done, created DESC, id DESC`,
+    [`%${escapeLike(query)}%`],
   );
   return rows;
 }

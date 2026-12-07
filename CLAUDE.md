@@ -31,8 +31,9 @@ npx tsc --noEmit     # 型チェック
 
 - **DB 層（生 SQL、ORM なし）：** `src/lib/db.ts` が `pg.Pool` を 1 つだけ持つ。開発時は HMR のたびに接続が増えないよう `globalThis` にキャッシュする。`todo` テーブルへの SQL はすべて `src/lib/todos.ts` に置く。どちらのファイルも `server-only` を import しているので、Client Component から import してはいけない。値は必ず `$1` 形式のプレースホルダで渡す。
 - **TS では `id` を `string` で扱う：** カラムが `BIGINT` で、`pg` は文字列で返すため。hidden の input や actions の `parseId` まで、最後まで文字列のまま扱う。
-- **読み取り：** `src/app/todo-list.tsx` は async の Server Component で、クエリの前に `await connection()` を呼ぶ。`page.tsx` 側でこれを `<Suspense>` で囲んでいる。Cache Components ではこの組み合わせが必須で、ないとビルド時に DB クエリをプリレンダーしようとしてしまう。DB を読むコンポーネントを新しく作るときも同じ形にすること。
-- **書き込み：** `src/app/actions.ts`（`"use server"`）は、まず入力をサーバー側で検証する（Server Action は直接 POST でも呼べるため）。その後 `todos.ts` を呼び、`next/cache` の `refresh()` を呼ぶ。`"use cache"` は使っていないので、無効化するタグはない。`addTodoAction` は `useActionState` 用のシグネチャ `(prevState, formData)` を取り、`{ error, title }` を返す。これでクライアント側のフォーム（`add-todo-form.tsx`）がエラーを表示し、入力内容を復元できる。完了切替と削除は Server Component から素の `<form action>` で呼ぶので、JS なしでも動く。
+- **読み取り：** `src/app/todo-list.tsx`（`/` の未完了一覧）と `src/app/search/search-results.tsx`（`/search` の検索結果）は async の Server Component で、クエリの前に `await connection()` を呼ぶ。`page.tsx` 側でこれを `<Suspense>` で囲んでいる。Cache Components ではこの組み合わせが必須で、ないとビルド時に DB クエリをプリレンダーしようとしてしまう。DB を読むコンポーネントを新しく作るときも同じ形にすること。`searchParams` は `/search` の `page.tsx` で await せず、Promise のまま子に渡す。
+- **画面構成：** 左のサイドバー（`src/app/sidebar.tsx`、`layout.tsx` に置く）に「タスクを追加」「検索」「タスク」がある。「タスクを追加」はモーダル（`add-task-dialog.tsx`）、「検索」は `/search` ページ。狭い画面では ☰ ボタンで開くドロワーになる。`/` の一覧は未完了だけで、完了したタスクは `/search` からたどる（`todos.ts` の `listOpenTodos` と `searchTodos`）。一覧の末尾からも追加できる（`inline-add-task.tsx`）。
+- **書き込み：** `src/app/actions.ts`（`"use server"`）は、まず入力をサーバー側で検証する（Server Action は直接 POST でも呼べるため）。その後 `todos.ts` を呼び、`next/cache` の `refresh()` を呼ぶ。`"use cache"` は使っていないので、無効化するタグはない。`addTodoAction` は `useActionState` 用のシグネチャ `(prevState, formData)` を取り、`{ error, title }` を返す。これでクライアント側のフォーム（`add-todo-form.tsx`。モーダルと一覧末尾の両方で使い、成功時の動きは `onAdded` で渡す）がエラーを表示し、入力内容を復元できる。完了切替と削除は Server Component から素の `<form action>` で呼ぶので、JS なしでも動く。
 - **完了切替はアトミック：** `UPDATE ... SET done = NOT done` の 1 文で反転する。更新処理は「読んでから書く」に分けず、SQL 1 文で書くこと。
 
 ## マイグレーション
