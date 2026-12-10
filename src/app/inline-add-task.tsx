@@ -5,7 +5,7 @@ import { AddTodoForm } from "./add-todo-form";
 
 /**
  * 一覧の末尾に置く「＋ タスクを追加」。押すとその場に入力欄が開く。
- * プロジェクトは表示中の画面のもので固定する（選択欄は出さず、期日だけ入力できる）
+ * プロジェクトは表示中の画面のもので固定する（プロジェクトの選択欄は出さず、期日と優先度を入力できる）
  */
 export function InlineAddTask({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);

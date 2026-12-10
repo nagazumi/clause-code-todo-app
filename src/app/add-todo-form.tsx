@@ -44,6 +44,7 @@ export function AddTodoForm({ projects, defaultProjectId, onAdded, onCancel, aut
         titleLabel="新しい Todo"
         title={state.title}
         due={state.due}
+        priority={state.priority}
         projects={projects}
         projectId={state.projectId ?? defaultProjectId}
         autoFocus={autoFocus}

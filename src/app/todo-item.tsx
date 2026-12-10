@@ -2,6 +2,7 @@ import { deleteTodoAction, toggleTodoAction } from "./actions";
 import { EditTaskButton } from "./edit-task-dialog";
 import type { ProjectOption } from "./todo-fields";
 import { todayJst } from "@/lib/due";
+import { NO_PRIORITY, priorityLabel, type Priority } from "@/lib/priority";
 import type { Todo } from "@/lib/todos";
 
 const dateFormat = new Intl.DateTimeFormat("ja-JP", {
@@ -9,6 +10,13 @@ const dateFormat = new Intl.DateTimeFormat("ja-JP", {
   timeStyle: "short",
   timeZone: "Asia/Tokyo",
 });
+
+/** 優先度の文字色。「なし」は表示しないので色もない */
+const priorityClass: Record<Exclude<Priority, 0>, string> = {
+  3: "font-medium text-red-600 dark:text-red-400",
+  2: "font-medium text-amber-700 dark:text-amber-400",
+  1: "font-medium text-blue-600 dark:text-blue-400",
+};
 
 /** "2026-12-10" → "12月10日"（年は出さない） */
 function formatDue(due: string): string {
@@ -56,6 +64,12 @@ export function TodoItem({
           {todo.title}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
+          {todo.priority !== NO_PRIORITY && (
+            // 完了済みは目立たせないので色を付けない
+            <span className={todo.done ? undefined : priorityClass[todo.priority]}>
+              優先度 {priorityLabel(todo.priority)}
+            </span>
+          )}
           {todo.due && (
             <span
               className={overdue ? "font-medium text-red-600 dark:text-red-400" : undefined}
@@ -73,7 +87,13 @@ export function TodoItem({
       <div className="flex shrink-0 items-center gap-1">
         <EditTaskButton
           // クライアントに渡すのは編集に必要な項目だけ
-          todo={{ id: todo.id, title: todo.title, due: todo.due, projectId: todo.projectId }}
+          todo={{
+            id: todo.id,
+            title: todo.title,
+            due: todo.due,
+            priority: todo.priority,
+            projectId: todo.projectId,
+          }}
           projects={projects}
         />
         <form action={deleteTodoAction}>

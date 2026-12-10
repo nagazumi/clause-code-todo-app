@@ -1,16 +1,18 @@
 import type { Ref } from "react";
 import { MAX_TITLE } from "@/lib/limits";
+import { NO_PRIORITY, PRIORITIES } from "@/lib/priority";
 import { inputClass } from "./styles";
 
 /** クライアントに渡す最小限のプロジェクト情報 */
 export type ProjectOption = { id: string; name: string };
 
-/** 追加フォームと編集フォームで共通の入力欄（タイトル・期日・プロジェクト） */
+/** 追加フォームと編集フォームで共通の入力欄（タイトル・期日・優先度・プロジェクト） */
 export function TodoFields({
   titleRef,
   titleLabel,
   title,
   due,
+  priority = String(NO_PRIORITY),
   projects,
   projectId,
   autoFocus,
@@ -18,9 +20,10 @@ export function TodoFields({
 }: {
   titleRef?: Ref<HTMLInputElement>;
   titleLabel: string;
-  /** title / due / projectId は初期値（非制御の入力欄に渡す） */
+  /** title / due / priority / projectId は初期値（非制御の入力欄に渡す） */
   title?: string;
   due?: string;
+  priority?: string;
   /** 渡すとプロジェクトの選択欄を出す。省略すると projectId で固定する */
   projects?: ProjectOption[];
   /** 空文字は Inbox */
@@ -55,6 +58,22 @@ export function TodoFields({
             defaultValue={due}
             className={`${inputClass} flex-none py-1`}
           />
+        </label>
+        <label className="flex items-center gap-2">
+          優先度
+          <select
+            // 下のプロジェクトと同じく、エラー時に選んだ値が残るように key で作り直す
+            key={priority}
+            name="priority"
+            defaultValue={priority}
+            className={`${inputClass} flex-none py-1`}
+          >
+            {PRIORITIES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
         </label>
         {projects ? (
           <label className="flex min-w-0 items-center gap-2">

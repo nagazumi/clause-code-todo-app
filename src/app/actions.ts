@@ -1,15 +1,24 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { isValidDue } from "@/lib/due";
 import { parseIdOrNull } from "@/lib/ids";
 import { MAX_PROJECT_NAME, MAX_TITLE } from "@/lib/limits";
+import { parsePriorityOrNull } from "@/lib/priority";
 import { createProject } from "@/lib/projects";
+import { parseSort, SORT_COOKIE } from "@/lib/sort";
 import { charLength, cleanText } from "@/lib/text";
-import { createTodo, deleteTodo, toggleTodo, updateTodo } from "@/lib/todos";
+import { createTodo, deleteTodo, toggleTodo, updateTodo, type TodoInput } from "@/lib/todos";
 
-// title / due / projectId はエラー時に入力欄へ値を戻すため（React はアクション完了後にフォームをリセットする）
-export type TodoFormState = { error?: string; title?: string; due?: string; projectId?: string };
+// title / due / priority / projectId はエラー時に入力欄へ値を戻すため（React はアクション完了後にフォームをリセットする）
+export type TodoFormState = {
+  error?: string;
+  title?: string;
+  due?: string;
+  priority?: string;
+  projectId?: string;
+};
 
 export type CreateProjectState = { error?: string; name?: string; createdId?: string };
 
@@ -32,16 +41,15 @@ function field(formData: FormData, name: string): string {
   return typeof v === "string" ? v : "";
 }
 
-type TodoInput = { title: string; due: string | null; projectId: string | null };
-
 /** 追加と編集で共通の入力チェック。echo はエラー時にフォームを復元するための入力値 */
 function parseTodoInput(
   formData: FormData,
 ): { echo: Omit<TodoFormState, "error"> } & ({ input: TodoInput } | { error: string }) {
   const title = cleanText(field(formData, "title"));
   const dueRaw = field(formData, "due");
+  const priorityRaw = field(formData, "priority");
   const projectIdRaw = field(formData, "projectId");
-  const echo = { title, due: dueRaw, projectId: projectIdRaw };
+  const echo = { title, due: dueRaw, priority: priorityRaw, projectId: projectIdRaw };
 
   if (title.length === 0) return { echo, error: "タイトルを入力してください" };
   // DB の CHECK（char_length）と同じくコードポイント単位で数える
@@ -52,6 +60,8 @@ function parseTodoInput(
     return { echo, error: "期日の形式が正しくありません" };
   }
   const due = dueRaw === "" ? null : dueRaw;
+  const priority = parsePriorityOrNull(priorityRaw);
+  if (priority === null) return { echo, error: "優先度が正しくありません" };
 
   let projectId: string | null = null;
   if (projectIdRaw !== "") {
@@ -59,7 +69,7 @@ function parseTodoInput(
     if (projectId === null) return { echo, error: "プロジェクトが正しくありません" };
   }
 
-  return { echo, input: { title, due, projectId } };
+  return { echo, input: { title, due, priority, projectId } };
 }
 
 /** 保存時の例外を画面に出す文言にする */
@@ -137,4 +147,14 @@ export async function toggleTodoAction(formData: FormData): Promise<void> {
 export async function deleteTodoAction(formData: FormData): Promise<void> {
   await deleteTodo(parseId(formData));
   refresh();
+}
+
+/** 一覧の並び順を保存する。cookie を書くと Next.js が画面を再描画するので refresh() は要らない */
+export async function setSortAction(formData: FormData): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(SORT_COOKIE, parseSort(formData.get("sort")), {
+    maxAge: 60 * 60 * 24 * 365,
+    httpOnly: true,
+    sameSite: "lax",
+  });
 }
