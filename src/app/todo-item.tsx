@@ -1,4 +1,6 @@
 import { deleteTodoAction, toggleTodoAction } from "./actions";
+import { EditTaskButton } from "./edit-task-dialog";
+import type { ProjectOption } from "./todo-fields";
 import { todayJst } from "@/lib/due";
 import type { Todo } from "@/lib/todos";
 
@@ -17,9 +19,12 @@ function formatDue(due: string): string {
 /** 一覧と検索結果で共通の 1 行。完了済み（検索結果にだけ出る）は打ち消し線で表示する */
 export function TodoItem({
   todo,
+  projects,
   showProject = false,
 }: {
   todo: Todo;
+  /** 編集モーダルのプロジェクト選択肢 */
+  projects: ProjectOption[];
   /** プロジェクト名（Inbox は「Inbox」）を出す。「タスク」画面と検索結果で使う */
   showProject?: boolean;
 }) {
@@ -65,16 +70,23 @@ export function TodoItem({
         </div>
       </div>
 
-      <form action={deleteTodoAction}>
-        <input type="hidden" name="id" value={todo.id} />
-        <button
-          type="submit"
-          aria-label={`「${todo.title}」を削除`}
-          className="rounded px-2 py-1 text-sm text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
-        >
-          削除
-        </button>
-      </form>
+      <div className="flex shrink-0 items-center gap-1">
+        <EditTaskButton
+          // クライアントに渡すのは編集に必要な項目だけ
+          todo={{ id: todo.id, title: todo.title, due: todo.due, projectId: todo.projectId }}
+          projects={projects}
+        />
+        <form action={deleteTodoAction}>
+          <input type="hidden" name="id" value={todo.id} />
+          <button
+            type="submit"
+            aria-label={`「${todo.title}」を削除`}
+            className="rounded px-2 py-1 text-sm text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+          >
+            削除
+          </button>
+        </form>
+      </div>
     </li>
   );
 }

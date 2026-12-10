@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { AddTodoForm, type ProjectOption } from "./add-todo-form";
+import { AddTodoForm } from "./add-todo-form";
+import type { ProjectOption } from "./todo-fields";
 
 /**
  * 「タスクを追加」ボタンと、押すと開くモーダル。

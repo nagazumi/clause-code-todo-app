@@ -6,10 +6,10 @@ import { parseIdOrNull } from "@/lib/ids";
 import { MAX_PROJECT_NAME, MAX_TITLE } from "@/lib/limits";
 import { createProject } from "@/lib/projects";
 import { charLength, cleanText } from "@/lib/text";
-import { createTodo, deleteTodo, toggleTodo } from "@/lib/todos";
+import { createTodo, deleteTodo, toggleTodo, updateTodo } from "@/lib/todos";
 
 // title / due / projectId はエラー時に入力欄へ値を戻すため（React はアクション完了後にフォームをリセットする）
-export type AddTodoState = { error?: string; title?: string; due?: string; projectId?: string };
+export type TodoFormState = { error?: string; title?: string; due?: string; projectId?: string };
 
 export type CreateProjectState = { error?: string; name?: string; createdId?: string };
 
@@ -32,40 +32,73 @@ function field(formData: FormData, name: string): string {
   return typeof v === "string" ? v : "";
 }
 
-export async function addTodoAction(
-  _prev: AddTodoState,
+type TodoInput = { title: string; due: string | null; projectId: string | null };
+
+/** 追加と編集で共通の入力チェック。echo はエラー時にフォームを復元するための入力値 */
+function parseTodoInput(
   formData: FormData,
-): Promise<AddTodoState> {
+): { echo: Omit<TodoFormState, "error"> } & ({ input: TodoInput } | { error: string }) {
   const title = cleanText(field(formData, "title"));
   const dueRaw = field(formData, "due");
   const projectIdRaw = field(formData, "projectId");
-  // エラー時は入力値をそのまま返して、フォームを復元できるようにする
   const echo = { title, due: dueRaw, projectId: projectIdRaw };
 
-  if (title.length === 0) return { error: "タイトルを入力してください", ...echo };
+  if (title.length === 0) return { echo, error: "タイトルを入力してください" };
   // DB の CHECK（char_length）と同じくコードポイント単位で数える
   if (charLength(title) > MAX_TITLE) {
-    return { error: `タイトルは ${MAX_TITLE} 文字以内にしてください`, ...echo };
+    return { echo, error: `タイトルは ${MAX_TITLE} 文字以内にしてください` };
   }
   if (dueRaw !== "" && !isValidDue(dueRaw)) {
-    return { error: "期日の形式が正しくありません", ...echo };
+    return { echo, error: "期日の形式が正しくありません" };
   }
   const due = dueRaw === "" ? null : dueRaw;
 
   let projectId: string | null = null;
   if (projectIdRaw !== "") {
     projectId = parseIdOrNull(projectIdRaw);
-    if (projectId === null) return { error: "プロジェクトが正しくありません", ...echo };
+    if (projectId === null) return { echo, error: "プロジェクトが正しくありません" };
   }
 
+  return { echo, input: { title, due, projectId } };
+}
+
+/** 保存時の例外を画面に出す文言にする */
+function saveErrorMessage(err: unknown): string {
+  if (pgCode(err) === "23503") return "プロジェクトが見つかりません";
+  console.error("saving todo failed", err);
+  return "保存に失敗しました。時間をおいて再度お試しください";
+}
+
+export async function addTodoAction(
+  _prev: TodoFormState,
+  formData: FormData,
+): Promise<TodoFormState> {
+  const parsed = parseTodoInput(formData);
+  if ("error" in parsed) return { error: parsed.error, ...parsed.echo };
+
   try {
-    await createTodo({ title, due, projectId });
+    await createTodo(parsed.input);
   } catch (err) {
-    if (pgCode(err) === "23503") {
-      return { error: "プロジェクトが見つかりません", ...echo };
+    return { error: saveErrorMessage(err), ...parsed.echo };
+  }
+  refresh();
+  return {};
+}
+
+export async function updateTodoAction(
+  _prev: TodoFormState,
+  formData: FormData,
+): Promise<TodoFormState> {
+  const id = parseId(formData);
+  const parsed = parseTodoInput(formData);
+  if ("error" in parsed) return { error: parsed.error, ...parsed.echo };
+
+  try {
+    if (!(await updateTodo(id, parsed.input))) {
+      return { error: "タスクが見つかりません。削除された可能性があります", ...parsed.echo };
     }
-    console.error("createTodo failed", err);
-    return { error: "保存に失敗しました。時間をおいて再度お試しください", ...echo };
+  } catch (err) {
+    return { error: saveErrorMessage(err), ...parsed.echo };
   }
   refresh();
   return {};
