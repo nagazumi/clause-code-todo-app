@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AddTaskButton } from "./add-task-dialog";
-import type { ProjectOption } from "./add-todo-form";
+import type { ProjectOption } from "./todo-fields";
 import { CreateProjectButton } from "./create-project-dialog";
 
 export type SidebarProject = ProjectOption & { openCount: number };

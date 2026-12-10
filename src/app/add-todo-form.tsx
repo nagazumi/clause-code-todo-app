@@ -1,12 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { MAX_TITLE } from "@/lib/limits";
-import { addTodoAction, type AddTodoState } from "./actions";
-import { inputClass } from "./styles";
-
-/** クライアントに渡す最小限のプロジェクト情報 */
-export type ProjectOption = { id: string; name: string };
+import { addTodoAction, type TodoFormState } from "./actions";
+import { TodoFields, type ProjectOption } from "./todo-fields";
 
 type Props = {
   /** 渡すとプロジェクトの選択欄を出す。省略すると defaultProjectId で固定する（一覧末尾の追加） */
@@ -22,7 +18,7 @@ type Props = {
 };
 
 export function AddTodoForm({ projects, defaultProjectId, onAdded, onCancel, autoFocus }: Props) {
-  const [state, formAction, pending] = useActionState<AddTodoState, FormData>(
+  const [state, formAction, pending] = useActionState<TodoFormState, FormData>(
     addTodoAction,
     {},
   );
@@ -43,52 +39,16 @@ export function AddTodoForm({ projects, defaultProjectId, onAdded, onCancel, aut
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <div className="flex">
-        <input
-          ref={inputRef}
-          name="title"
-          defaultValue={state.title}
-          type="text"
-          required
-          maxLength={MAX_TITLE}
-          placeholder="やることを入力…"
-          autoComplete="off"
-          autoFocus={autoFocus}
-          aria-label="新しい Todo"
-          aria-invalid={state.error ? true : undefined}
-          className={inputClass}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-600 dark:text-zinc-300">
-        <label className="flex items-center gap-2">
-          期日
-          <input
-            name="due"
-            type="date"
-            defaultValue={state.due}
-            className={`${inputClass} flex-none py-1`}
-          />
-        </label>
-        {projects ? (
-          <label className="flex min-w-0 items-center gap-2">
-            プロジェクト
-            <select
-              name="projectId"
-              defaultValue={state.projectId ?? defaultProjectId}
-              className={`${inputClass} min-w-0 flex-none py-1`}
-            >
-              <option value="">Inbox</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <input type="hidden" name="projectId" value={defaultProjectId} />
-        )}
-      </div>
+      <TodoFields
+        titleRef={inputRef}
+        titleLabel="新しい Todo"
+        title={state.title}
+        due={state.due}
+        projects={projects}
+        projectId={state.projectId ?? defaultProjectId}
+        autoFocus={autoFocus}
+        invalid={Boolean(state.error)}
+      />
       {state.error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {state.error}

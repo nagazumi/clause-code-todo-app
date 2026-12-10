@@ -88,6 +88,21 @@ export async function toggleTodo(id: string): Promise<Todo | null> {
   return rows[0] ?? null;
 }
 
+/**
+ * タイトル・期日・プロジェクトをまとめて書き換える。完了状態は変えない。対象がなければ false。
+ * projectId が存在しない id だと FK 違反（23503）で throw する。呼び出し側で判別すること
+ */
+export async function updateTodo(
+  id: string,
+  input: { title: string; due: string | null; projectId: string | null },
+): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    "UPDATE todo SET title = $2, due = $3, project_id = $4 WHERE id = $1",
+    [id, input.title, input.due, input.projectId],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 export async function deleteTodo(id: string): Promise<boolean> {
   const { rowCount } = await pool.query("DELETE FROM todo WHERE id = $1", [id]);
   return (rowCount ?? 0) > 0;
