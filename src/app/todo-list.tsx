@@ -1,7 +1,10 @@
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { listProjects } from "@/lib/projects";
+import { parseSort, SORT_COOKIE } from "@/lib/sort";
 import { listOpenTodos, type TodoFilter } from "@/lib/todos";
 import { InlineAddTask } from "./inline-add-task";
+import { SortToggle } from "./sort-toggle";
 import { TodoItem } from "./todo-item";
 
 /**
@@ -18,7 +21,8 @@ export async function TodoList({
 }) {
   // ビルド時のプリレンダーではここで止まり、DB クエリはリクエスト時にだけ実行される
   await connection();
-  const [todos, projects] = await Promise.all([listOpenTodos(filter), listProjects()]);
+  const sort = parseSort((await cookies()).get(SORT_COOKIE)?.value);
+  const [todos, projects] = await Promise.all([listOpenTodos(filter, sort), listProjects()]);
   const projectOptions = projects.map(({ id, name }) => ({ id, name }));
 
   return (
@@ -27,7 +31,10 @@ export async function TodoList({
         <p className="py-8 text-center text-zinc-500">未完了のタスクはありません</p>
       ) : (
         <>
-          <p className="text-sm text-zinc-500">残り {todos.length} 件</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-zinc-500">残り {todos.length} 件</p>
+            <SortToggle current={sort} />
+          </div>
           <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
             {todos.map((todo) => (
               <TodoItem

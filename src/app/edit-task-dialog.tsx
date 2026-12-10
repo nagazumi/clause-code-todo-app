@@ -1,10 +1,17 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
+import type { Priority } from "@/lib/priority";
 import { updateTodoAction, type TodoFormState } from "./actions";
 import { TodoFields, type ProjectOption } from "./todo-fields";
 
-type EditableTodo = { id: string; title: string; due: string | null; projectId: string | null };
+type EditableTodo = {
+  id: string;
+  title: string;
+  due: string | null;
+  priority: Priority;
+  projectId: string | null;
+};
 
 /** タスクの行に置く「編集」ボタンと、押すと開くモーダル */
 export function EditTaskButton({
@@ -87,6 +94,7 @@ function EditTodoForm({
         titleLabel="タイトル"
         title={state.title ?? todo.title}
         due={state.due ?? todo.due ?? ""}
+        priority={state.priority ?? String(todo.priority)}
         projects={projects}
         projectId={state.projectId ?? todo.projectId ?? ""}
         autoFocus
